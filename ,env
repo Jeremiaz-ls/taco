@@ -1,0 +1,11 @@
+# Copie este arquivo para ".env" e ajuste os valores. NUNCA faça commit do .env.
+POSTGRES_USER=ADMIN
+POSTGRES_PASSWORD=MullerJeremias@lo
+POSTGRES_DB=taco
+POSTGRES_PORT=5432
+
+# Mantenha usuário, senha, porta e nome do banco iguais aos de cima.
+DATABASE_URL=postgresql://ADMIN:MullerJeremias@localhost:5432/taco?schema=public
+
+PORT=3333
+CORS_ORIGIN=http://localhost:5173

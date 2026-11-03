@@ -1,0 +1,62 @@
+// AI-IMPLEMENTED
+// Modelo de dados do TACO. Estude as relações:
+//   Category 1──N Material 1──N StockMovement
+// Regras de integridade (onDelete: Restrict) impedem apagar categoria/material
+// que já tenha histórico. Veja também as restrições CHECK na migration inicial.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UnitOfMeasure {
+  UNIDADE
+  METRO
+  ROLO
+  PACOTE
+}
+
+enum MovementType {
+  ENTRADA
+  SAIDA
+}
+
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique @db.VarChar(80)
+  createdAt DateTime   @default(now())
+  materials Material[]
+}
+
+model Material {
+  id              Int             @id @default(autoincrement())
+  name            String          @db.VarChar(120)
+  categoryId      Int
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  currentQuantity Int             @default(0)
+  minimumQuantity Int             @default(0)
+  unit            UnitOfMeasure   @default(UNIDADE)
+  description     String?         @db.VarChar(500)
+  // Arquivamento em vez de exclusão física (preserva o histórico).
+  active          Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  movements       StockMovement[]
+
+  @@index([categoryId])
+}
+
+model StockMovement {
+  id         Int          @id @default(autoincrement())
+  materialId Int
+  material   Material     @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  type       MovementType
+  quantity   Int
+  note       String?      @db.VarChar(300)
+  createdAt  DateTime     @default(now())
+
+  @@index([materialId, createdAt])
+}
