@@ -13,6 +13,9 @@ function toMaterialResponse(material) {
     categoryId: material.categoryId,
     category: material.category ? { id: material.category.id, name: material.category.name } : undefined,
     currentQuantity: material.currentQuantity,
+    reservedQuantity: material.reservedQuantity,
+    // Quantidade livre para novas solicitações/retiradas (físico menos comprometido).
+    availableQuantity: material.currentQuantity - material.reservedQuantity,
     minimumQuantity: material.minimumQuantity,
     unit: material.unit,
     description: material.description,
@@ -56,7 +59,7 @@ async function getMaterialById(id) {
 // Cria o material. Se houver saldo inicial, registra também uma ENTRADA no histórico, para
 // que o saldo sempre possa ser explicado pelas movimentações. O "create" aninhado do Prisma
 // roda em uma única transação: ou grava material + movimentação, ou não grava nada.
-async function createMaterial(data) {
+async function createMaterial(data, actor) {
   const category = await prisma.category.findUnique({ where: { id: data.categoryId } });
   if (!category) {
     throw new ValidationError([{ field: "categoryId", message: "Categoria não encontrada." }]);
@@ -73,6 +76,17 @@ async function createMaterial(data) {
       movements:
         data.currentQuantity > 0
           ? { create: { type: "ENTRADA", quantity: data.currentQuantity, note: "Saldo inicial no cadastro" } }
+          : undefined,
+      history:
+        data.currentQuantity > 0
+          ? {
+              create: {
+                kind: "ENTRADA",
+                quantity: data.currentQuantity,
+                performedBy: actor?.name ?? null,
+                note: "Saldo inicial no cadastro",
+              },
+            }
           : undefined,
     },
     include: { category: true },

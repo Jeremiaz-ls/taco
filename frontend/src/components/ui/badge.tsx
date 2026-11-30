@@ -7,10 +7,10 @@ const badgeVariants = cva("inline-flex items-center gap-1 rounded-full px-2.5 py
   variants: {
     variant: {
       neutral: "bg-muted text-muted-foreground",
-      success: "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200",
-      warning: "bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-300",
-      danger: "bg-red-50 text-red-800 ring-1 ring-inset ring-red-200",
-      info: "bg-accent text-accent-foreground ring-1 ring-inset ring-indigo-200",
+      success: "bg-success-bg text-success-fg ring-1 ring-inset ring-success-ring",
+      warning: "bg-warning-bg text-warning-fg ring-1 ring-inset ring-warning-ring",
+      danger: "bg-danger-bg text-danger-fg ring-1 ring-inset ring-danger-ring",
+      info: "bg-accent text-accent-foreground ring-1 ring-inset ring-info-ring",
     },
   },
   defaultVariants: { variant: "neutral" },

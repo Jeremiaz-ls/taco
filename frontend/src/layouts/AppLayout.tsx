@@ -1,18 +1,26 @@
 // AI-IMPLEMENTED
 // Estrutura visual comum a todas as páginas: menu lateral (telas grandes), barra de
 // navegação superior (celular) e cabeçalho. O conteúdo de cada rota entra no <Outlet />.
-import { ArrowLeftRight, Boxes, LayoutDashboard, Package } from "lucide-react";
+import { ArrowLeftRight, Boxes, ClipboardList, LayoutDashboard, LogOut, Package, ShoppingCart, Users } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "@/auth/AuthProvider";
+import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
+// "any": o item aparece se o usuário tiver ao menos uma destas permissões.
 const NAV_ITEMS = [
-  { to: "/", label: "Dashboard", Icon: LayoutDashboard, end: true },
-  { to: "/materiais", label: "Materiais", Icon: Package, end: false },
-  { to: "/movimentacoes", label: "Movimentações", Icon: ArrowLeftRight, end: false },
+  { to: "/", label: "Dashboard", Icon: LayoutDashboard, end: true, any: ["dashboard:read"] },
+  { to: "/materiais", label: "Materiais", Icon: Package, end: false, any: ["materials:read"] },
+  { to: "/solicitacoes", label: "Solicitações", Icon: ClipboardList, end: false, any: ["request:read:all", "request:read:own"] },
+  { to: "/compras", label: "Compras", Icon: ShoppingCart, end: false, any: ["purchase:read"] },
+  { to: "/movimentacoes", label: "Histórico", Icon: ArrowLeftRight, end: false, any: ["history:read"] },
+  { to: "/usuarios", label: "Usuários", Icon: Users, end: false, any: ["user:manage"] },
 ];
 
 function sectionTitle(pathname: string) {
   if (pathname === "/materiais/novo") return "Novo material";
+  if (pathname === "/solicitacoes/nova") return "Nova solicitação / retirada";
   return NAV_ITEMS.find((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)))?.label ?? "TACO";
 }
 
@@ -39,6 +47,8 @@ function Brand() {
 
 export function AppLayout() {
   const { pathname } = useLocation();
+  const { user, logout, can } = useAuth();
+  const navItems = NAV_ITEMS.filter((item) => item.any.some(can));
   const today = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full" }).format(new Date());
 
   return (
@@ -46,7 +56,7 @@ export function AppLayout() {
       <aside className="hidden w-64 shrink-0 flex-col gap-8 border-r border-border bg-card p-5 lg:flex">
         <Brand />
         <nav aria-label="Navegação principal" className="flex flex-col gap-1">
-          {NAV_ITEMS.map(({ to, label, Icon, end }) => (
+          {navItems.map(({ to, label, Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={navClass}>
               <Icon className="size-4" aria-hidden="true" />
               {label}
@@ -59,7 +69,7 @@ export function AppLayout() {
         <div className="border-b border-border bg-card px-4 py-3 lg:hidden">
           <Brand />
           <nav aria-label="Navegação principal" className="-mx-1 mt-3 flex gap-1 overflow-x-auto">
-            {NAV_ITEMS.map(({ to, label, Icon, end }) => (
+            {navItems.map(({ to, label, Icon, end }) => (
               <NavLink key={to} to={to} end={end} className={(state) => cn(navClass(state), "shrink-0")}>
                 <Icon className="size-4" aria-hidden="true" />
                 {label}
@@ -70,7 +80,12 @@ export function AppLayout() {
 
         <header className="flex items-center justify-between gap-4 border-b border-border bg-card/70 px-4 py-4 sm:px-8">
           <p className="text-sm font-semibold">{sectionTitle(pathname)}</p>
-          <p className="hidden text-sm capitalize text-muted-foreground sm:block">{today}</p>
+          <div className="flex items-center gap-4">
+            <p className="hidden text-sm capitalize text-muted-foreground sm:block">{today}</p>
+            <ThemeToggle />
+            <span className="hidden text-sm text-muted-foreground md:inline">{user?.name}</span>
+            <Button variant="outline" size="sm" onClick={() => void logout()} aria-label="Sair do sistema"><LogOut /> <span className="hidden sm:inline">Sair</span></Button>
+          </div>
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-8">

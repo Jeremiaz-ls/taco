@@ -43,8 +43,8 @@ export function EmptyState({ title, description, action }: { title: string; desc
   );
 }
 
-export function Notice({ tone = "info", children }: { tone?: "info" | "success"; children: ReactNode }) {
-  const styles = tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-indigo-200 bg-accent text-accent-foreground";
+export function Notice({ tone = "info", children }: { tone?: "info" | "success" | "danger"; children: ReactNode }) {
+  const styles = tone === "danger" ? "border-danger-ring bg-danger-bg text-danger-fg" : tone === "success" ? "border-success-ring bg-success-bg text-success-fg" : "border-info-ring bg-accent text-accent-foreground";
   return (
     <div role={tone === "success" ? "status" : undefined} className={`rounded-lg border px-4 py-3 text-sm ${styles}`}>
       {children}

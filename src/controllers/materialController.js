@@ -20,7 +20,7 @@ async function getById(req, res) {
 
 async function create(req, res) {
   const input = validateCreateMaterial(req.body);
-  const data = await materialService.createMaterial(input);
+  const data = await materialService.createMaterial(input, req.actor);
   res.status(201).json({ data });
 }
 

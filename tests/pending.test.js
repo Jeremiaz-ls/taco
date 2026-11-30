@@ -17,15 +17,6 @@ describe("TACO-005 — filtros e ordenação", () => {
   test.todo("ordena por nome, quantidade e data de cadastro");
 });
 
-describe("TACO-006 — entradas e saídas", () => {
-  test.todo("entrada aumenta o saldo e grava a movimentação");
-  test.todo("saída diminui o saldo e grava a movimentação");
-  test.todo("saída maior que o saldo retorna 400 e não altera nada");
-  test.todo("quantidade zero ou negativa é rejeitada");
-  test.todo("duas saídas simultâneas nunca deixam o saldo negativo");
-  test.todo("falha ao gravar a movimentação desfaz a atualização do saldo (transação)");
-});
-
 describe("TACO-007 — validação específica", () => {
   test.todo("impede material ativo duplicado (mesmo nome e categoria)");
 });

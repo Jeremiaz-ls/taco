@@ -8,6 +8,18 @@ export interface FieldError {
   message: string;
 }
 
+// Token de sessão (guardado no navegador; expira no servidor — ver SESSION_TTL_HOURS).
+const TOKEN_KEY = "taco-token";
+export const getToken = () => {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+};
+export const setToken = (token: string | null) => {
+  try { if (token) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY); } catch { /* ignora */ }
+};
+// Registrado pelo AuthProvider: chamado quando a API responde 401 (sessão expirada/encerrada).
+let onUnauthorized: (() => void) | null = null;
+export const setUnauthorizedHandler = (handler: (() => void) | null) => { onUnauthorized = handler; };
+
 export class ApiError extends Error {
   status: number;
   fieldErrors: FieldError[];
@@ -25,14 +37,15 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      headers: { "Content-Type": "application/json", ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}), ...init?.headers },
     });
   } catch {
     throw new ApiError("Não foi possível conectar ao servidor. Verifique se a API está em execução.", 0);
   }
 
-  const body = await response.json().catch(() => null);
+  const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/login")) onUnauthorized?.();
     throw new ApiError(body?.message ?? "Ocorreu um erro inesperado.", response.status, body?.errors ?? []);
   }
   return body as T;

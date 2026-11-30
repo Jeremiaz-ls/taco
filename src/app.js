@@ -5,13 +5,17 @@ const express = require("express");
 const cors = require("cors");
 const { corsOrigin } = require("./config/env");
 const routes = require("./routes");
+const { loadUser } = require("./middlewares/auth");
+const { resolveActor } = require("./middlewares/actor");
 const { notFoundHandler, errorHandler } = require("./middlewares/errorHandler");
 
 const app = express();
 
-app.use(cors({ origin: corsOrigin }));
+app.use(cors({ origin: corsOrigin, allowedHeaders: ["Content-Type", "Authorization"] }));
 app.use(express.json());
 
+app.use(loadUser);
+app.use(resolveActor);
 app.use("/api", routes);
 
 app.use(notFoundHandler);

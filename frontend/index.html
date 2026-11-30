@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="TACO — Sistema de Controle de Estoque de Materiais de TI" />
+    <script>
+      // Aplica o tema salvo antes do React carregar (evita piscar no tema errado).
+      try {
+        var t = localStorage.getItem("taco-theme");
+        if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    </script>
     <title>TACO — Controle de Estoque de TI</title>
   </head>
   <body>

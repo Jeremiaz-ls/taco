@@ -16,6 +16,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "node prisma/seed.js",
+    "create-admin": "node scripts/create-admin.js",
     "db:studio": "prisma studio",
     "pretest": "node scripts/prepare-test-db.js",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",

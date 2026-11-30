@@ -124,3 +124,9 @@ Branches: `main` estável + `feature/taco-0xx-descricao` por tarefa. Mais detalh
 - [`docs/GUIA_DE_LEITURA_DO_CODIGO.md`](docs/GUIA_DE_LEITURA_DO_CODIGO.md) — onde está cada coisa
 - [`docs/arquitetura.md`](docs/arquitetura.md) — decisões, modelo de dados, rotas
 - [`DOCUMENTACAO_IA.md`](DOCUMENTACAO_IA.md) — uso de IA (preencher durante o desenvolvimento)
+
+
+## Novas funcionalidades
+Retiradas e solicitações antecipadas, locais padronizados, compras, histórico geral, modo escuro e login com três perfis
+(Administrador, Responsável pelo estoque e Colaborador). Detalhes, rotas, regras e comandos: [docs/NOVAS_FUNCIONALIDADES.md](docs/NOVAS_FUNCIONALIDADES.md).
+Depois de migrar o banco, crie o primeiro administrador com `npm run create-admin -- "Nome" email "Senha"`.

@@ -111,7 +111,7 @@ export function MaterialForm({ categories, mode = "create", initialValues, onSub
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-5">
       {formError && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <div role="alert" className="rounded-lg border border-danger-ring bg-danger-bg px-4 py-3 text-sm text-danger-fg">
           {formError}
         </div>
       )}

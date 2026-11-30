@@ -51,6 +51,8 @@ async function main() {
         description,
         movements:
           qty > 0 ? { create: { type: "ENTRADA", quantity: qty, note: "Saldo inicial (demonstração)" } } : undefined,
+        history:
+          qty > 0 ? { create: { kind: "ENTRADA", quantity: qty, performedBy: "Seed", note: "Saldo inicial (demonstração)" } } : undefined,
       },
     });
   }

@@ -1,5 +1,6 @@
 // AI-IMPLEMENTED
 // Lista de materiais com dados reais da API e busca por nome.
+import { useAuth } from "@/auth/AuthProvider";
 import { Pencil, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -14,6 +15,7 @@ import { listMaterials } from "@/services/materialService";
 import { formatDate, formatQuantity } from "@/utils/format";
 
 export function MaterialsPage() {
+  const { can } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const createdName = (location.state as { created?: string } | null)?.created;
@@ -41,11 +43,13 @@ export function MaterialsPage() {
         title="Materiais"
         description="Consulte os itens em estoque e cadastre novos materiais."
         action={
-          <Button asChild>
-            <Link to="/materiais/novo">
-              <Plus /> Novo material
-            </Link>
-          </Button>
+          can("materials:write") ? (
+            <Button asChild>
+              <Link to="/materiais/novo">
+                <Plus /> Novo material
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -88,11 +92,13 @@ export function MaterialsPage() {
               title="Nenhum material cadastrado"
               description="Cadastre o primeiro item para começar a controlar o estoque."
               action={
-                <Button asChild size="sm">
-                  <Link to="/materiais/novo">
-                    <Plus /> Novo material
-                  </Link>
-                </Button>
+                can("materials:write") ? (
+                  <Button asChild size="sm">
+                    <Link to="/materiais/novo">
+                      <Plus /> Novo material
+                    </Link>
+                  </Button>
+                ) : undefined
               }
             />
           )

@@ -15,6 +15,8 @@ export interface Material {
   categoryId: number;
   category?: Category;
   currentQuantity: number;
+  reservedQuantity: number;
+  availableQuantity: number;
   minimumQuantity: number;
   unit: UnitOfMeasure;
   description: string | null;
@@ -59,4 +61,103 @@ export interface DashboardSummary {
   materialsByCategory: { category: string; total: number }[];
   attentionItems: AttentionItem[];
   recentMovements: StockMovement[];
+}
+
+// ---- Retiradas, compras e histórico ----
+export type UsageLocation = "PATRIMONIAL" | "PCM" | "OUTROS";
+export type RequestStatus = "PENDENTE" | "CONCLUIDA" | "CANCELADA";
+export type PurchaseStatus = "SOLICITADA" | "EM_ANDAMENTO" | "AGUARDANDO_ENTREGA" | "RECEBIDA" | "CANCELADA";
+export type HistoryKind =
+  | "ENTRADA" | "RETIRADA_IMEDIATA" | "SOLICITACAO" | "CONFIRMACAO_RETIRADA" | "CANCELAMENTO"
+  | "RECEBIMENTO_COMPRA" | "AJUSTE" | "COMPRA_SOLICITADA" | "COMPRA_STATUS";
+
+type MaterialRef = { id: number; name: string; unit: UnitOfMeasure };
+
+export interface MaterialRequest {
+  id: number;
+  materialId: number;
+  material?: MaterialRef;
+  quantity: number;
+  status: RequestStatus;
+  mode: "ANTECIPADA" | "IMEDIATA";
+  collaborator: string;
+  requester: string;
+  location: UsageLocation;
+  locationOther: string | null;
+  locationLabel: string;
+  notes: string | null;
+  requestedAt: string;
+  expectedDate: string | null;
+  withdrawnAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  createdByName: string | null;
+  confirmedByName: string | null;
+  cancelledByName: string | null;
+}
+
+export interface RequestInput {
+  materialId: number;
+  quantity: number;
+  collaborator: string;
+  requester: string;
+  location: UsageLocation;
+  locationOther?: string;
+  expectedDate?: string;
+  notes?: string;
+}
+
+export interface Purchase {
+  id: number;
+  materialId: number;
+  material?: MaterialRef;
+  quantity: number;
+  requestedAt: string;
+  requestedBy: string;
+  supplier: string | null;
+  expectedDelivery: string | null;
+  status: PurchaseStatus;
+  notes: string | null;
+  elapsedDays: number;
+  receivedAt: string | null;
+  receivedQuantity: number | null;
+  receivedBy: string | null;
+}
+
+export interface PurchaseInput {
+  materialId: number;
+  quantity: number;
+  requestedBy: string;
+  requestedAt?: string;
+  supplier?: string;
+  expectedDelivery?: string;
+  notes?: string;
+}
+
+export interface HistoryEvent {
+  id: number;
+  kind: HistoryKind;
+  quantity: number | null;
+  performedBy: string | null;
+  collaborator: string | null;
+  requester: string | null;
+  location: string | null;
+  note: string | null;
+  createdAt: string;
+  material?: MaterialRef;
+}
+
+// ---- Usuários e permissões ----
+export type UserRole = "ADMIN" | "ESTOQUISTA" | "COLABORADOR";
+export interface AppUser {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  active: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+export interface SessionUser extends AppUser {
+  permissions: string[];
 }

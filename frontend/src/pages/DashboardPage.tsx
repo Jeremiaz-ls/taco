@@ -54,9 +54,9 @@ export function DashboardPage() {
         <div className="grid gap-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Materiais cadastrados" value={data.totalMaterials} Icon={Package} tone="bg-accent text-accent-foreground" />
-            <StatCard label="Estoque baixo" value={data.lowStock} Icon={AlertTriangle} tone="bg-amber-50 text-amber-800" />
-            <StatCard label="Sem estoque" value={data.outOfStock} Icon={PackageX} tone="bg-red-50 text-red-800" />
-            <StatCard label="Categorias em uso" value={data.materialsByCategory.length} Icon={Layers} tone="bg-emerald-50 text-emerald-800" />
+            <StatCard label="Estoque baixo" value={data.lowStock} Icon={AlertTriangle} tone="bg-warning-bg text-warning-fg" />
+            <StatCard label="Sem estoque" value={data.outOfStock} Icon={PackageX} tone="bg-danger-bg text-danger-fg" />
+            <StatCard label="Categorias em uso" value={data.materialsByCategory.length} Icon={Layers} tone="bg-success-bg text-success-fg" />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-5">
@@ -70,11 +70,11 @@ export function DashboardPage() {
                   <div style={{ height: Math.max(220, data.materialsByCategory.length * 44 + 30) }}>
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={data.materialsByCategory} layout="vertical" margin={{ left: 8, right: 16 }}>
-                        <CartesianGrid horizontal={false} stroke="#e4e8f0" />
-                        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
-                        <YAxis type="category" dataKey="category" width={140} tick={{ fontSize: 12 }} />
-                        <Tooltip cursor={{ fill: "#eef2ff" }} formatter={(value) => [value, "Materiais"]} />
-                        <Bar dataKey="total" name="Materiais" fill="#4338ca" radius={[0, 6, 6, 0]} barSize={22} />
+                        <CartesianGrid horizontal={false} stroke="var(--border)" />
+                        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} />
+                        <YAxis type="category" dataKey="category" width={140} tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} />
+                        <Tooltip cursor={{ fill: "var(--accent)" }} contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", color: "var(--foreground)" }} formatter={(value) => [value, "Materiais"]} />
+                        <Bar dataKey="total" name="Materiais" fill="var(--primary)" radius={[0, 6, 6, 0]} barSize={22} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

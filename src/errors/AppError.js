@@ -22,6 +22,34 @@ class NotFoundError extends AppError {
   }
 }
 
+// Não autenticado (sem sessão válida).
+class UnauthorizedError extends AppError {
+  constructor(message = "Autenticação necessária.") {
+    super(message, 401);
+  }
+}
+
+// Autenticado, mas sem permissão para a operação.
+class ForbiddenError extends AppError {
+  constructor(message = "Você não tem permissão para esta operação.") {
+    super(message, 403);
+  }
+}
+
+// Muitas tentativas (ex.: login).
+class TooManyRequestsError extends AppError {
+  constructor(message = "Muitas tentativas. Aguarde alguns minutos e tente novamente.") {
+    super(message, 429);
+  }
+}
+
+// Regra de negócio violada (ex.: estoque insuficiente, solicitação já concluída).
+class ConflictError extends AppError {
+  constructor(message = "A operação conflita com o estado atual do registro.") {
+    super(message, 409);
+  }
+}
+
 // Usado por funcionalidades que ainda não foram implementadas (tarefas da equipe).
 class NotImplementedFeatureError extends AppError {
   constructor(message = "Funcionalidade ainda não disponível.") {
@@ -29,4 +57,4 @@ class NotImplementedFeatureError extends AppError {
   }
 }
 
-module.exports = { AppError, ValidationError, NotFoundError, NotImplementedFeatureError };
+module.exports = { AppError, ValidationError, NotFoundError, ConflictError, UnauthorizedError, ForbiddenError, TooManyRequestsError, NotImplementedFeatureError };
