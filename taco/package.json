@@ -1,0 +1,42 @@
+{
+  "name": "taco-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TACO — API do Sistema de Controle de Estoque de Materiais de TI (Express + Prisma + PostgreSQL)",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "scripts": {
+    "taco": "node scripts/start.js",
+    "taco:parar": "node scripts/start.js --parar",
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "postinstall": "prisma generate",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "node prisma/seed.dev.js",
+    "db:seed:dev": "node prisma/seed.dev.js",
+    "create-admin": "node scripts/create-admin.js",
+    "db:studio": "prisma studio",
+    "pretest": "node scripts/prepare-test-db.js",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "frontend": "npm --prefix frontend run dev",
+    "ensure-admin": "node scripts/ensure-admin.js"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0",
+    "prisma": "7.10.1",
+    "supertest": "^7.0.0"
+  }
+}

@@ -1,0 +1,109 @@
+# Integração contínua do TACO. Roda em todo push para as branches principais e em todo pull request.
+# Não usa .env pessoal nem segredos do repositório: tudo abaixo é configuração de um ambiente
+# descartável (o PostgreSQL nasce e morre dentro do job; a senha abaixo só existe lá).
+name: CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Um push novo cancela a execução anterior da mesma branch/PR (poupa minutos de CI).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (migrations + testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: taco
+          POSTGRES_PASSWORD: taco_ci_senha_descartavel
+          POSTGRES_DB: taco
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taco -d taco"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://taco:taco_ci_senha_descartavel@localhost:5432/taco?schema=public
+      APP_TIMEZONE: America/Sao_Paulo
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Preparar o Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependências do backend
+        run: npm ci
+
+      - name: Aplicar as migrations em um banco novo
+        run: npx prisma migrate deploy
+
+      - name: Conferir se o schema do Prisma e as migrations estão em sincronia (informativo)
+        # Compara o banco já migrado com prisma/schema.prisma. Não bloqueia: índices parciais e CHECKs
+        # escritos à mão em SQL podem aparecer como diferença. Veja o resultado no log do job.
+        continue-on-error: true
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Administrador inicial (criação e idempotência)
+        env:
+          ADMIN_EMAIL: admin-ci@taco.local
+          ADMIN_INITIAL_PASSWORD: CiSenhaInicial2026x
+        run: |
+          node scripts/ensure-admin.js
+          node scripts/ensure-admin.js | grep -q "já cadastrado"
+
+      - name: O seed de demonstração deve ser RECUSADO em produção
+        run: |
+          if NODE_ENV=production node prisma/seed.dev.js; then
+            echo "ERRO: o seed fictício rodou com NODE_ENV=production"
+            exit 1
+          fi
+
+      - name: Executar os testes do backend
+        # "pretest" cria o banco taco_test e aplica as migrations nele; os testes nunca tocam no banco "taco".
+        run: npm test
+
+  frontend:
+    name: Frontend (TypeScript + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Preparar o Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências do frontend
+        run: npm --prefix frontend ci
+
+      - name: Verificar o TypeScript
+        run: npm --prefix frontend run typecheck
+
+      - name: Build de produção
+        run: npm --prefix frontend run build
