@@ -1,0 +1,247 @@
+// AI-IMPLEMENTED
+// Modelo de dados do TACO. Estude as relações:
+//   Category 1──N Material 1──N StockMovement
+// Regras de integridade (onDelete: Restrict) impedem apagar categoria/material
+// que já tenha histórico. Veja também as restrições CHECK na migration inicial.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UnitOfMeasure {
+  UNIDADE
+  METRO
+  ROLO
+  PACOTE
+}
+
+enum MovementType {
+  ENTRADA
+  SAIDA
+}
+
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique @db.VarChar(80)
+  createdAt DateTime   @default(now())
+  materials Material[]
+}
+
+model Material {
+  id              Int             @id @default(autoincrement())
+  name            String          @db.VarChar(120)
+  categoryId      Int
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  currentQuantity Int             @default(0)
+  // Quantidade COMPROMETIDA por solicitações PENDENTES (ainda não retirada fisicamente).
+  // Disponível para novas solicitações = currentQuantity - reservedQuantity.
+  reservedQuantity Int            @default(0)
+  minimumQuantity Int             @default(0)
+  unit            UnitOfMeasure   @default(UNIDADE)
+  description     String?         @db.VarChar(500)
+  // Arquivamento em vez de exclusão física (preserva o histórico).
+  active          Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  movements       StockMovement[]
+  requests        MaterialRequest[]
+  history         HistoryEvent[]
+  purchases       Purchase[]
+
+  @@index([categoryId])
+}
+
+model StockMovement {
+  id         Int          @id @default(autoincrement())
+  materialId Int
+  material   Material     @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  type       MovementType
+  quantity   Int
+  note       String?      @db.VarChar(300)
+  createdAt  DateTime     @default(now())
+
+  @@index([materialId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Retiradas e solicitações de materiais
+// ---------------------------------------------------------------------------
+
+// Locais de utilização padronizados. "OUTROS" exige o texto livre em locationOther
+// (restrição CHECK na migration garante isso também no banco).
+enum UsageLocation {
+  PATRIMONIAL
+  PCM
+  OUTROS
+}
+
+enum RequestStatus {
+  PENDENTE
+  CONCLUIDA
+  CANCELADA
+}
+
+enum RequestMode {
+  ANTECIPADA
+  IMEDIATA
+}
+
+model MaterialRequest {
+  id               Int           @id @default(autoincrement())
+  materialId       Int
+  material         Material      @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  quantity         Int
+  status           RequestStatus @default(PENDENTE)
+  mode             RequestMode
+  collaborator     String        @db.VarChar(120)
+  requester        String        @db.VarChar(120)
+  location         UsageLocation
+  locationOther    String?       @db.VarChar(120)
+  notes            String?       @db.VarChar(500)
+  requestedAt      DateTime      @default(now())
+  expectedDate     DateTime?     @db.Date
+  withdrawnAt      DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?       @db.VarChar(300)
+  // Quem cadastrou / confirmou / cancelou (nome do usuário autenticado; ver src/middlewares/actor.js).
+  createdById      Int?
+  createdBy        User?         @relation("RequestCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdByName    String?       @db.VarChar(120)
+  confirmedByName  String?       @db.VarChar(120)
+  cancelledByName  String?       @db.VarChar(120)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  history          HistoryEvent[]
+
+  @@index([status, requestedAt])
+  @@index([materialId])
+}
+
+// ---------------------------------------------------------------------------
+// Histórico geral (append-only): nenhuma rota atualiza ou apaga estas linhas.
+// ---------------------------------------------------------------------------
+enum HistoryKind {
+  ENTRADA
+  SAIDA
+  RETIRADA_IMEDIATA
+  SOLICITACAO
+  CONFIRMACAO_RETIRADA
+  CANCELAMENTO
+  RECEBIMENTO_COMPRA
+  AJUSTE
+  COMPRA_SOLICITADA
+  COMPRA_STATUS
+}
+
+model HistoryEvent {
+  id           Int              @id @default(autoincrement())
+  kind         HistoryKind
+  materialId   Int
+  material     Material         @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  quantity     Int?
+  performedBy  String?          @db.VarChar(120)
+  collaborator String?          @db.VarChar(120)
+  requester    String?          @db.VarChar(120)
+  location     String?          @db.VarChar(120)
+  note         String?          @db.VarChar(500)
+  requestId    Int?
+  request      MaterialRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  purchaseId   Int?
+  createdAt    DateTime         @default(now())
+
+  @@index([materialId, createdAt])
+  @@index([kind, createdAt])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Acompanhamento de compras
+// ---------------------------------------------------------------------------
+enum PurchaseStatus {
+  SOLICITADA
+  EM_ANDAMENTO
+  AGUARDANDO_ENTREGA
+  RECEBIDA
+  CANCELADA
+}
+
+model Purchase {
+  id               Int            @id @default(autoincrement())
+  materialId       Int
+  material         Material       @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  quantity         Int
+  requestedAt      DateTime       @db.Date
+  requestedBy      String         @db.VarChar(120)
+  supplier         String?        @db.VarChar(120)
+  expectedDelivery DateTime?      @db.Date
+  status           PurchaseStatus @default(SOLICITADA)
+  notes            String?        @db.VarChar(500)
+  // Preenchidos SOMENTE no recebimento (a entrada no estoque acontece uma única vez).
+  receivedAt       DateTime?
+  receivedQuantity Int?
+  receivedBy       String?        @db.VarChar(120)
+  closedAt         DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  statusLog        PurchaseStatusLog[]
+
+  @@index([status, requestedAt])
+  @@index([materialId])
+}
+
+model PurchaseStatusLog {
+  id         Int             @id @default(autoincrement())
+  purchaseId Int
+  purchase   Purchase        @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  fromStatus PurchaseStatus?
+  toStatus   PurchaseStatus
+  changedBy  String?         @db.VarChar(120)
+  note       String?         @db.VarChar(300)
+  createdAt  DateTime        @default(now())
+
+  @@index([purchaseId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Usuários e sessões
+// ---------------------------------------------------------------------------
+enum UserRole {
+  ADMIN
+  ESTOQUISTA
+  COLABORADOR
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(120)
+  email        String    @unique @db.VarChar(160)
+  passwordHash String    @db.VarChar(255)
+  role         UserRole
+  active       Boolean   @default(true)
+  // Senha provisória (inicial ou redefinida por um administrador): o backend só libera o resto
+  // do sistema depois que o usuário trocar a senha.
+  mustChangePassword Boolean @default(false)
+  passwordChangedAt  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+  requests     MaterialRequest[] @relation("RequestCreatedBy")
+}
+
+// Só o hash (SHA-256) do token é guardado; o token em si existe apenas no navegador do usuário.
+model Session {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique @db.VarChar(64)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
